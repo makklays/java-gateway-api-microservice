@@ -1,0 +1,57 @@
+
+apiVersion: apps/v1
+
+kind: Deployment
+
+metadata:
+  name: gateway-api
+  labels:
+    app: gateway-api
+
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway-api
+  template:
+    metadata:
+      labels:
+        app: gateway-api
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: gateway-api
+          image: makklays/gateway-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8090
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xmx384m -Xms128m"
+            - name: OAUTH2_SERVICE_URL
+              value: "http://oauth2-service:8091"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secrets
+                  key: jwt-secret
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8090
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8090
+            initialDelaySeconds: 20
+            periodSeconds: 5
+

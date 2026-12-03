@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
 /**
@@ -88,7 +90,11 @@ public class UserController {
                 .retrieve()
                 // Использую toEntity вместо bodyToMono, чтобы Gateway вернул фронтенду
                 // точный HTTP-статус (например, 201 Created или 200 OK в случае повтора)
-                .toEntity(String.class);
+                .toEntity(String.class)
+                .onErrorResume(WebClientResponseException.class, ex ->
+                    // теперь любые коды 400/401 от oauth2-service честно дойдут до клиента
+                    Mono.just(ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString()))
+                );
     }
 
     /**
@@ -152,7 +158,11 @@ public class UserController {
                     }
                 })
                 .retrieve()
-                .toEntity(String.class);
+                .toEntity(String.class)
+                .onErrorResume(WebClientResponseException.class, ex ->
+                    // теперь любые коды 400/401 от oauth2-service честно дойдут до клиента
+                    Mono.just(ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString()))
+                );
     }
 
     /**
@@ -201,17 +211,25 @@ public class UserController {
                     }
                 })
                 .retrieve()
-                .toEntity(String.class);
+                .toEntity(String.class)
+                .onErrorResume(WebClientResponseException.class, ex ->
+                    // теперь любые коды 400/401 от oauth2-service честно дойдут до клиента
+                    Mono.just(ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString()))
+                );
     }
 
     //---- остальные эндпоинты ----
 
+    @Operation(summary = "Проверка доступа с ролью USER")
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/user")
     @PreAuthorize("hasRole('USER')") // доступ только для роли USER
     public Mono<String> userEndpoint() {
         return Mono.just("Hello, USER!");
     }
 
+    @Operation(summary = "Проверка доступа с ролью ADMIN")
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')") // доступ только для роли ADMIN
     public Mono<String> adminEndpoint() {
