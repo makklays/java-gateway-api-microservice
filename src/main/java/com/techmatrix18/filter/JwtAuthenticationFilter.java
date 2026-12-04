@@ -38,6 +38,7 @@ import java.util.List;
  * @version 0.0.1
  * @since 28.01.2026
  */
+
 @Component
 @Order(3)
 public class JwtAuthenticationFilter implements WebFilter {

@@ -2,6 +2,7 @@ package com.techmatrix18.config;
 
 import com.techmatrix18.filter.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
@@ -27,6 +28,8 @@ import org.springframework.security.web.server.authorization.HttpStatusServerAcc
  * @version 0.0.1
  * @since 28.01.2026
  */
+
+@Configuration
 @EnableWebFluxSecurity
 @EnableReactiveMethodSecurity // enables support @PreAuthorize and @RolesAllowed
 public class SecurityConfig {
@@ -55,7 +58,9 @@ public class SecurityConfig {
             .authorizeExchange(exchanges -> exchanges
                 // 1. Открытые пути (не требуют авторизации)
                 .pathMatchers("/actuator/**").permitAll()
-                .pathMatchers("/api/v1/auth/**", "/oauth2/**").permitAll() // Вход/регистрация в OAuth2 сервис
+
+                // Вход/регистрация в OAuth2 сервис
+                .pathMatchers("/api/v1/auth/**", "/oauth2/**", "/api/v1/users/registration", "/api/v1/users/login").permitAll()
 
                 .pathMatchers("/admin/**").hasRole("ADMIN")
                 .pathMatchers("/user/**").hasAnyRole("USER", "ADMIN")
