@@ -30,6 +30,8 @@ spec:
               value: "-Xmx384m -Xms128m"
             - name: OAUTH2_SERVICE_URL
               value: "http://oauth2-service:8091"
+            - name: CURRENCIES_SERVICE_URL
+              value: "http://currencies-service:8092"
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
