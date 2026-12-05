@@ -44,15 +44,19 @@ public class UserController {
     /**
      * Simple test endpoint to verify the connection with the OAuth2 service.
      */
+    @Operation(
+            summary = "Тест коннекта с Bearer токеном",
+            description = "Принимает запрос с JWT и пробрасывает его в OAuth2 сервис для проверки соединения."
+    )
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/test")
     public Mono<ResponseEntity<String>> test(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
+            @Parameter(hidden = true) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
     ) {
         return this.webClient.get()
                 .uri("/api/v1/oauth2/test")
                 .headers(headers -> {
                     headers.set("Content-Type", "application/json");
-                    // Catch the incoming Authorization header (Postman) and pass it further to WebClient
                     if (authHeader != null && !authHeader.isBlank()) {
                         headers.set(HttpHeaders.AUTHORIZATION, authHeader);
                     }
@@ -95,7 +99,7 @@ public class UserController {
     )
     @PostMapping("/registration")
     public Mono<ResponseEntity<String>> publicEndpoint(
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Parameter(hidden = true) @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestBody String request    // Принимаю просто как сырой текст JSON - без валидации и использовании DTO-класса
     ) {
         // отправляю запрос
@@ -152,9 +156,9 @@ public class UserController {
     )
     @PostMapping("/login")
     public Mono<ResponseEntity<String>> login(
-        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-        @RequestBody String request,
-        ServerHttpRequest httpRequest
+            @Parameter(hidden = true) @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody String request,
+            ServerHttpRequest httpRequest
     ) {
         // 1. Получаем IP-адрес реального пользователя
         String clientIp = httpRequest.getRemoteAddress() != null
@@ -208,7 +212,7 @@ public class UserController {
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Токены успешно обновлены — возвращена новая пара токенов"),
-                    @ApiResponse(responseCode = "403", description = "Refresh Token недействителен или его время жизни истекло"),
+                    @ApiResponse(responseCode = "401", description = "Refresh Token недействителен или его время жизни истекло"),
                     @ApiResponse(responseCode = "400", description = "Неверный формат входящего запроса")
             }
     )
@@ -219,8 +223,8 @@ public class UserController {
     )
     @PostMapping("/refresh-token")
     public Mono<ResponseEntity<String>> refreshToken(
-        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-        @RequestBody String request
+            @Parameter(hidden = true) @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody String request
     ) {
         // отправляю запрос
         return this.webClient.post()
