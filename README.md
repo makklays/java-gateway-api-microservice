@@ -53,11 +53,27 @@ authentication, logging, and monitoring for all API traffic.
 ### Getting Started
 #### Prerequisites
 - Java Development Kit (JDK) 17 or higher
-- Maven 4.0 or higher
-- RabbitMQ/Kafka server (docker container is recommended)
-- Docker (optional, for containerization)
+- Maven 3.9 or higher
+- Kafka server (docker container is recommended)
+- Docker & Docker Compose
+- Kubernetes / Minikube (for local cluster orchestration)
 - Git
-- IDE (e.g., IntelliJ IDEA, Eclipse)
-- cURL or Postman for API testing
+- IDE (e.g., IntelliJ IDEA)
+- cURL, Postman, or Swagger UI for API testing
 - Monitoring tools (Prometheus, Grafana) 
 
+---
+
+### Screenshots
+
+|             Registration (`201 Create`)              |               Login (`200 OK`)                |
+|:----------------------------------------------------:|:---------------------------------------------:|
+| <img src="./screens/registration.png" width="420" /> | <img src="./screens/login.png" width="420" /> |
+
+|               Refresh token (`200 OK`)                |
+|:-----------------------------------------------------:|
+| <img src="./screens/refresh-token.png" width="420" /> |
+
+|         Role Check from JWT (`200 OK`)            |    Gateway Connectivity Test (`200 OK`)      |
+|:-------------------------------------------------:|:--------------------------------------------:|
+| <img src="./screens/check-role.png" width="420" /> | <img src="./screens/test.png" width="420" /> |
