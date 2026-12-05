@@ -60,7 +60,7 @@ public class SecurityConfig {
                 .pathMatchers("/actuator/**").permitAll()
 
                 // Вход/регистрация в OAuth2 сервис
-                .pathMatchers("/api/v1/auth/**", "/oauth2/**", "/api/v1/users/registration", "/api/v1/users/login").permitAll()
+                .pathMatchers("/api/v1/auth/**", "/oauth2/**", "/api/v1/users/registration", "/api/v1/users/login", "/api/v1/users/refresh-token").permitAll()
 
                 .pathMatchers("/admin/**").hasRole("ADMIN")
                 .pathMatchers("/user/**").hasAnyRole("USER", "ADMIN")

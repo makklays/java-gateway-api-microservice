@@ -41,9 +41,16 @@ DNS-сервер Docker самостоятельно связывает конт
 - Централизованная Сага и обмен сообщениями через Kafka — это внутренняя, скрытая от клиента кухня.
 Запускать Сагу, слать команды и слушать ответы в Kafka должен payments-service (Оркестратор), но не шлюз.
 Шлюзу просто незачем общаться с брокером сообщений.
+----------------
+Обновляю изменения в микросервисе на minikube:
 
+cd ~/IdeaProjects/java-gateway-api-microservice    // путь к корню проекта
+eval $(minikube docker-env)
+docker build -t makklays/gateway-api:latest .
+kubectl rollout restart deployment/gateway-api
+kubectl get pods -w
 
-
+----------------
 Client
   ↓ Authorization: Bearer <token>
 API Gateway

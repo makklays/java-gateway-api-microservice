@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,6 +39,29 @@ public class UserController {
             WebClient.Builder webClient)
     {
         this.webClient = webClient.baseUrl(oauth2ServiceUrl).build();
+    }
+
+    /**
+     * Simple test endpoint to verify the connection with the OAuth2 service.
+     */
+    @GetMapping("/test")
+    public Mono<ResponseEntity<String>> test(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
+    ) {
+        return this.webClient.get()
+                .uri("/api/v1/oauth2/test")
+                .headers(headers -> {
+                    headers.set("Content-Type", "application/json");
+                    // Catch the incoming Authorization header (Postman) and pass it further to WebClient
+                    if (authHeader != null && !authHeader.isBlank()) {
+                        headers.set(HttpHeaders.AUTHORIZATION, authHeader);
+                    }
+                })
+                .retrieve()
+                .toEntity(String.class)
+                .onErrorResume(WebClientResponseException.class, ex ->
+                        Mono.just(ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString()))
+                );
     }
 
     /**
