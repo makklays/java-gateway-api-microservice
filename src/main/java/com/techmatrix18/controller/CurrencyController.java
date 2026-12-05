@@ -231,5 +231,19 @@ public class CurrencyController {
             // Если микросервис ответил 200/204 но без тела, отдаю пустой 200 OK
             .defaultIfEmpty(ResponseEntity.ok().build());
     }
+
+    /**
+     * Метод для синхронизации курсов валют с Европейским Центральным Банком (ECB)
+     * Этот метод инициирует процесс синхронизации в микросервисе CurrencyService
+     *
+     * @return Mono<ResponseEntity<String>> с результатом операции
+     */
+    @PostMapping("/sync/ecb")
+    public Mono<ResponseEntity<String>> syncEcbRates() {
+        return this.webClient.post()
+                .uri("/api/v1/currencies/sync/ecb")
+                .retrieve()
+                .toEntity(String.class);
+    }
 }
 
