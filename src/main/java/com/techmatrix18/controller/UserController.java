@@ -13,10 +13,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
+
+import java.util.Map;
 
 /**
  * REST controller for managing users.
@@ -89,7 +93,8 @@ public class UserController {
             responses = {
                     @ApiResponse(responseCode = "201", description = "Пользователь успешно создан / Токены сгенерированы"),
                     @ApiResponse(responseCode = "200", description = "Повторный запрос с тем же Idempotency-Key - возвращает тот же результат"),
-                    @ApiResponse(responseCode = "400", description = "Неверный формат входных данных")
+                    @ApiResponse(responseCode = "400", description = "Неверный формат входных данных"),
+                    @ApiResponse(responseCode = "409", description = "Пользователь с таким email или username уже существует")
             }
     )
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -100,8 +105,14 @@ public class UserController {
     @PostMapping("/registration")
     public Mono<ResponseEntity<String>> publicEndpoint(
             @Parameter(hidden = true) @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody String request    // Принимаю просто как сырой текст JSON - без валидации и использовании DTO-класса
+            @RequestBody String request,    // Принимаю просто как сырой текст JSON - без валидации и использовании DTO-класса
+            ServerHttpRequest httpRequest
     ) {
+        String clientIp = httpRequest.getRemoteAddress() != null
+                ? httpRequest.getRemoteAddress().getAddress().getHostAddress()
+                : "unknown";
+        String userAgent = httpRequest.getHeaders().getFirst("User-Agent");
+
         // отправляю запрос
         return this.webClient.post()
                 .uri("/api/v1/oauth2/registration")    // Путь к эндпоинту в OAuth2 сервисе
@@ -113,6 +124,11 @@ public class UserController {
                     // 2. Если фронтенд передал ключ идемпотентности, пробрасываю его в микросервис
                     if (idempotencyKey != null && !idempotencyKey.isBlank()) {
                         headers.set("Idempotency-Key", idempotencyKey);
+                    }
+                    // 3. Пробрасываем сетевые данные в заголовках по стандарту HTTP
+                    headers.set("X-Forwarded-For", clientIp);
+                    if (userAgent != null) {
+                        headers.set("User-Agent", userAgent);
                     }
                 })
                 .retrieve()
@@ -224,8 +240,17 @@ public class UserController {
     @PostMapping("/refresh-token")
     public Mono<ResponseEntity<String>> refreshToken(
             @Parameter(hidden = true) @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @RequestBody String request
+            @RequestBody String request,
+            ServerHttpRequest httpRequest
     ) {
+        // 1. Получаем IP-адрес реального пользователя
+        String clientIp = httpRequest.getRemoteAddress() != null
+                ? httpRequest.getRemoteAddress().getAddress().getHostAddress()
+                : "unknown";
+
+        // 2. Получаем User-Agent (браузер / устройство) пользователя
+        String userAgent = httpRequest.getHeaders().getFirst("User-Agent");
+
         // отправляю запрос
         return this.webClient.post()
                 .uri("/api/v1/oauth2/refresh-token")   // Путь к эндпоинту в OAuth2 сервисе
@@ -236,6 +261,11 @@ public class UserController {
                     // 2. Если фронтенд передал ключ идемпотентности, пробрасываю его в микросервис
                     if (idempotencyKey != null && !idempotencyKey.isBlank()) {
                         headers.set("Idempotency-Key", idempotencyKey);
+                    }
+                    // 3. Пробрасываем сетевые данные в заголовках по стандарту HTTP
+                    headers.set("X-Forwarded-For", clientIp);
+                    if (userAgent != null) {
+                        headers.set("User-Agent", userAgent);
                     }
                 })
                 .retrieve()
@@ -253,7 +283,7 @@ public class UserController {
     @GetMapping("/user")
     @PreAuthorize("hasRole('USER')") // доступ только для роли USER
     public Mono<String> userEndpoint() {
-        return Mono.just("Hello, USER!");
+        return Mono.just("Hello, role USER!");
     }
 
     @Operation(summary = "Проверка доступа с ролью ADMIN")
@@ -261,7 +291,20 @@ public class UserController {
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')") // доступ только для роли ADMIN
     public Mono<String> adminEndpoint() {
-        return Mono.just("Hello, ADMIN!");
+        return Mono.just("Hello, role ADMIN!");
+    }
+
+    @Operation(summary = "Получить данные о ролях текущего пользователя из JWT")
+    @SecurityRequirement(name = "bearerAuth")
+    @GetMapping("/check-role")
+    @PreAuthorize("isAuthenticated()")
+    public Mono<Map<String, Object>> currentUser(Authentication authentication) {
+        return Mono.just(Map.of(
+                "userId", authentication.getName(),
+                "roles", authentication.getAuthorities().stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .toList()
+        ));
     }
 }
 
