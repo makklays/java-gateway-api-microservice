@@ -25,7 +25,7 @@
 | `POST` | `/api/v1/payments`                                    | Yes | `USER` | Инициализация реактивного платежа |
 | `GET`  | `/api/v1/currencies/base-currencies`                  | Yes | `USER`, `ADMIN` | Получение базовых курсов (Защищено Circuit Breaker) |
 | `PUT`  | `/api/v1/currencies/base-currencies/{code}/propagate` | Yes | `ADMIN` | Синхронная Сага обновления курса с откатом |
-| `GET`  | `/check-role`                                         | Yes | `USER`, `ADMIN` | Проверка роли пользователя (JWT) |
+| `GET`  | `/api/v1/check-role`                                  | Yes | `USER`, `ADMIN` | Проверка роли пользователя (JWT) |
 
 ### Required Headers (Обязательные заголовки)
 * `X-Correlation-ID`: Сквозной UUID для распределенного трассирования. Если не передан клиентом, генерируется шлюзом автоматически.
