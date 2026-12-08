@@ -18,14 +18,65 @@
 ## 3. API & Integration Contracts (Контракты и Эндпоинты)
 *Здесь я говорю как **Team Lead**, фиксирую правила для разработчиков.*
 
-### HTTP Endpoints
+### HTTP Endpoints - Users
 
-| Method | Path                                                  | Auth Required | Roles | Description |
-|:-------|:------------------------------------------------------| :--- | :--- | :--- |
-| `POST` | `/api/v1/payments`                                    | Yes | `USER` | Инициализация реактивного платежа |
-| `GET`  | `/api/v1/currencies/base-currencies`                  | Yes | `USER`, `ADMIN` | Получение базовых курсов (Защищено Circuit Breaker) |
-| `PUT`  | `/api/v1/currencies/base-currencies/{code}/propagate` | Yes | `ADMIN` | Синхронная Сага обновления курса с откатом |
-| `GET`  | `/api/v1/check-role`                                  | Yes | `USER`, `ADMIN` | Проверка роли пользователя (JWT) |
+| Method       | Path                                         | Auth Required | Roles | Description |
+|:-------------|:---------------------------------------------|:--------------|:------| :--- |
+| `GET`        | `/api/v1/users/test`                         | No            | -     | Проверка доступности контроллера |
+| `POST`       | `/api/v1/users/registration`                 | No            | -     | Регистрация нового пользователя и выдача пары токенов |
+| `POST`       | `/api/v1/users/login`                        | No            | -     | Аутентификация пользователя и выдача пары токенов |
+| `POST`       | `/api/v1/users/refresh-token`                | No            | -     | Выпуск новой пары токенов по валидному `Refresh Token` |
+| `GET`        | `/api/v1/users/check-role`                   | No            | -     |  |
+| `GET`        | `/api/v1/users/user`                         | No            | -     |  |
+| `GET`        | `/api/v1/users/admin`                        | No            | -     |  |
+
+### HTTP Endpoints - Currencies
+
+| Method       | Path                                         | Auth Required | Roles | Description |
+|:-------------|:---------------------------------------------|:--------------|:------| :--- |
+| `GET`        | `/api/v1/currencies/test`                    | Yes           | -     |  |
+| `GET`        | `/api/v1/currencies/list-12`                 | Yes           | -     |  |
+| `GET`        | `/api/v1/currencies/code-currency/{code}`    | Yes           | -     |  |
+| `PUT`        | `/api/v1/currencies/update-currency/{code}`  | Yes           | -     |  |
+| `POST`       | `/api/v1/currencies/sync/ecb`                | Yes           | -     |  |
+
+### HTTP Endpoints - Credit Card
+
+| Method | Path                                     | Auth Required | Roles | Description |
+|:-------|:-----------------------------------------|:--------------|:------| :--- |
+| `GET`  | `/api/v1/credit-cards/test`              | Yes           | -     |  |
+| `POST` | `/api/v1/credit-cards`                   | Yes           | -     |  |
+| `GET`  | `/api/v1/credit-cards/edit/{card_id}`    | Yes           | -     |  |
+| `GET`  | `/api/v1/credit-cards/close/{card_id}`   | Yes           | -     |  |
+| `GET`  | `/api/v1/credit-cards/{id}`              | Yes           | -     |  |
+| `GET`  | `/api/v1/credit-cards/?recent`           | Yes           | -     |  |
+| `POST` | `/api/v1/credit-cards/deposit-money`     | Yes           | -     |  |
+| `POST` | `/api/v1/credit-cards/withdrawal-money`  | Yes           | -     |  |
+| `POST` | `/api/v1/credit-cards/transfer-money`    | Yes           | -     |  |
+| `GET`  | `/api/v1/loyalty/balance/{creditCardId}` | Yes           | -     |  |
+| `POST` | `/api/v1/loyalty/earn`                   | Yes           | -     |  |
+| `POST` | `/api/v1/loyalty/spend`                  | Yes           | -     |  |
+
+### HTTP Endpoints - Payments
+
+| Method | Path                       | Auth Required | Roles | Description |
+|:-------|:---------------------------|:--------------|:------| :--- |
+| `GET`  | `/api/v1/payments/test`    | Yes           | -     |  |
+| `POST` | `/api/v1/payments/?recent` | Yes           | -     |  |
+| `GET`  | `/api/v1/payments`         | Yes           | -     |  |
+| `GET`  | `/api/v1/payments`         | Yes           | -     |  |
+| `GET`  | `/api/v1/payments`         | Yes           | -     |  |
+
+### HTTP Endpoints - Monitoring
+
+| Method | Path                         | Auth Required | Roles | Description |
+|:-------|:-----------------------------|:--------------|:------| :--- |
+| `GET`  | `/api/v1/monitoring/test`    | Yes           | -     |  |
+| `GET`  | `/api/v1/monitoring/health`  | Yes           | -     |  |
+| `GET`  | `/api/v1/monitoring/status`  | Yes           | -     |  |
+| `GET`  | `/api/v1/monitoring`         | Yes           | -     |  |
+| `GET`  | `/api/v1/monitoring`         | Yes           | -     |  |
+
 
 ### Required Headers (Обязательные заголовки)
 * `X-Correlation-ID`: Сквозной UUID для распределенного трассирования. Если не передан клиентом, генерируется шлюзом автоматически.
@@ -50,3 +101,4 @@
 1. **Temporal Coupling:** Избавиться от блокирующих вызовов `.block()` на путях Саги и полностью перевести её на реактивные цепочки WebFlux.
 2. **Asynchronous Saga:** Перевести координацию Саги с синхронного HTTP на асинхронные события через брокер сообщений (Kafka / RabbitMQ), чтобы развязать сервисы во времени.
 3. **Caching:** Внедрить Redis для кэширования ответов `/base-currencies`, чтобы снизить нагрузку на сервис Валют.
+
